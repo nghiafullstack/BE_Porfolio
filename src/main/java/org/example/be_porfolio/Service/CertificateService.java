@@ -5,7 +5,9 @@ import org.example.be_porfolio.DTO.Certificate.CertificateRequest;
 import org.example.be_porfolio.DTO.Certificate.CertificateResponse;
 import org.example.be_porfolio.Entity.Certificate;
 import org.example.be_porfolio.Repository.CertificateRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -28,6 +30,18 @@ public class CertificateService {
 
     public List<CertificateResponse> getAll() {
         return certificateRepository.findAll().stream().map(this::mapToResponse).toList();
+    }
+
+    public CertificateResponse update(Long id, CertificateRequest request) {
+        Certificate cert = certificateRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chứng chỉ"));
+        cert.setName(request.getName());
+        cert.setOrganization(request.getOrganization());
+        cert.setIssueDate(request.getIssueDate());
+        cert.setExpirationDate(request.getExpirationDate());
+        cert.setCredentialUrl(request.getCredentialUrl());
+        cert.setImageUrl(request.getImageUrl());
+        return mapToResponse(certificateRepository.save(cert));
     }
 
     public void delete(Long id) { certificateRepository.deleteById(id); }

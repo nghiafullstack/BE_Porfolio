@@ -32,6 +32,12 @@ public class TechStackController {
         return ResponseEntity.ok(techStackService.getAll());
     }
 
+    @PutMapping("/{id}")
+    @Operation(summary = "Sửa công nghệ theo ID")
+    public ResponseEntity<TechStackResponse> update(@PathVariable Long id, @Valid @RequestBody TechStackRequest request) {
+        return ResponseEntity.ok(techStackService.update(id, request));
+    }
+
     @DeleteMapping("/{id}")
     @Operation(summary = "Xóa công nghệ theo ID")
     public ResponseEntity<Void> delete(@PathVariable Long id) {

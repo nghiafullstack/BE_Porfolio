@@ -73,6 +73,7 @@ class BePorfolioApplicationTests {
             "GET,/api/dashboard/summary", "GET,/api/auth/me", "POST,/api/auth/register",
             "POST,/api/projects", "PUT,/api/projects/1", "DELETE,/api/projects/1",
             "POST,/api/certificates", "POST,/api/tech-stacks", "DELETE,/api/tech-stacks/1",
+            "PUT,/api/tech-stacks/1", "PUT,/api/certificates/1", "DELETE,/api/certificates/1",
             "POST,/api/seo", "PUT,/api/profile", "POST,/api/media/upload"})
     void adminApiRejectsAnonymous(String method, String path) throws Exception {
         mvc.perform(request(HttpMethod.valueOf(method), path)
@@ -117,6 +118,50 @@ class BePorfolioApplicationTests {
                 .andExpect(jsonPath("$.thumbnail").value("b.webp"))
                 .andExpect(jsonPath("$.mediaList.length()").value(1))
                 .andExpect(jsonPath("$.mediaList[0].mediaUrl").value("m2.webp"));
+    }
+
+    @Test
+    void certificateCanBeUpdatedAndDeleted() throws Exception {
+        String token = "Bearer " + adminToken();
+        String body = "{\"name\":\"%s\",\"organization\":\"Org\"}";
+        String created = mvc.perform(post("/api/certificates").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted("Cert cu")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String url = "/api/certificates/" + com.jayway.jsonpath.JsonPath.read(created, "$.id");
+
+        mvc.perform(put(url).header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted("Cert moi")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Cert moi"));
+        mvc.perform(put(url).header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted(" ")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(delete(url).header("Authorization", token)).andExpect(status().isNoContent());
+        mvc.perform(put(url).header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted("Cert moi")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void techStackCanBeUpdatedButNotToTakenName() throws Exception {
+        String token = "Bearer " + adminToken();
+        String body = "{\"name\":\"%s\",\"category\":\"%s\"}";
+        mvc.perform(post("/api/tech-stacks").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted("Edit A", "TOOLS")))
+                .andExpect(status().isOk());
+        String created = mvc.perform(post("/api/tech-stacks").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted("Edit B", "TOOLS")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String url = "/api/tech-stacks/" + com.jayway.jsonpath.JsonPath.read(created, "$.id");
+
+        mvc.perform(put(url).header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted("Edit B", "BACKEND")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.category").value("BACKEND"));
+        mvc.perform(put(url).header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted("Edit A", "BACKEND")))
+                .andExpect(status().isConflict());
+        mvc.perform(put("/api/tech-stacks/999999").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted("Edit C", "BACKEND")))
+                .andExpect(status().isNotFound());
     }
 
     @Test
