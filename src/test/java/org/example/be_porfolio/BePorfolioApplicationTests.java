@@ -103,10 +103,10 @@ class BePorfolioApplicationTests {
         String body = """
                 {"title":"T","slug":"%s","thumbnail":"%s","published":true,"sortOrder":1,"techStackIds":[],
                  "mediaList":[{"mediaUrl":"%s","mediaType":"IMAGE","isThumbnail":false}]}""";
-        String created = mvc.perform(post("/api/projects").header("Authorization", token)
+        mvc.perform(post("/api/projects").header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON).content(body.formatted("before", "a.webp", "m1.webp")))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        String id = created.replaceAll("^\\{\"id\":(\\d+).*", "$1");
+                .andExpect(status().isOk());
+        Long id = projects.findBySlug("before").orElseThrow().getId();
 
         mvc.perform(put("/api/projects/" + id).header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON).content(body.formatted("after", "b.webp", "m2.webp")))
