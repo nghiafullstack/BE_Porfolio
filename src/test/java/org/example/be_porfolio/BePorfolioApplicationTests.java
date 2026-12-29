@@ -121,6 +121,34 @@ class BePorfolioApplicationTests {
     }
 
     @Test
+    void projectStoresMobileAppLinks() throws Exception {
+        String token = "Bearer " + adminToken();
+        String body = """
+                {"title":"T","slug":"with-app","published":true,"sortOrder":1,"techStackIds":[]%s}""";
+        String store = "https://apps.apple.com/vn/app/id1";
+        mvc.perform(post("/api/projects").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content(body.formatted(",\"hasMobileApp\":true,\"googlePlayUrl\":\"\",\"appStoreUrl\":\"" + store + "\"")))
+                .andExpect(status().isOk());
+        String url = "/api/projects/" + projects.findBySlug("with-app").orElseThrow().getId();
+
+        // Client cũ không gửi trường app thì link vẫn còn
+        mvc.perform(put(url).header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content(body.formatted("")))
+                .andExpect(jsonPath("$.hasMobileApp").value(true))
+                .andExpect(jsonPath("$.appStoreUrl").value(store))
+                .andExpect(jsonPath("$.googlePlayUrl").isEmpty());
+
+        mvc.perform(put(url).header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content(body.formatted(",\"hasMobileApp\":true,\"appStoreUrl\":\"javascript:alert(1)\"")))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(put(url).header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content(body.formatted(",\"hasMobileApp\":false,\"appStoreUrl\":\"" + store + "\"")))
+                .andExpect(jsonPath("$.hasMobileApp").value(false))
+                .andExpect(jsonPath("$.appStoreUrl").isEmpty());
+    }
+
+    @Test
     void certificateCanBeUpdatedAndDeleted() throws Exception {
         String token = "Bearer " + adminToken();
         String body = "{\"name\":\"%s\",\"organization\":\"Org\"}";

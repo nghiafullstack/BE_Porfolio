@@ -18,6 +18,9 @@ public class ProjectResponse {
     private String thumbnail;
     private String githubUrl;
     private String demoUrl;
+    private Boolean hasMobileApp;
+    private String appStoreUrl;
+    private String googlePlayUrl;
     private boolean isPublished;
     private int sortOrder;
     private LocalDateTime createdAt;

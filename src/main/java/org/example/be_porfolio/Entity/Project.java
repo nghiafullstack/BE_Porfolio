@@ -39,6 +39,11 @@ public class Project {
     private String githubUrl;
     private String demoUrl;
 
+    // Dùng Boolean (cho phép null) để thêm được cột vào bảng đã có dữ liệu; null nghĩa là không có app
+    private Boolean hasMobileApp;
+    private String appStoreUrl;
+    private String googlePlayUrl;
+
     private boolean isPublished = false;
     private int sortOrder = 0; // Để sắp xếp dự án nào hiện trước
 

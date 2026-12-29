@@ -46,6 +46,8 @@ public class ProjectService {
                 .techStacks(new HashSet<>(techStacks))
                 .build();
 
+        applyMobileApp(project, request);
+
         // 4. Xử lý MediaList (Chuyển từ Request DTO sang Entity)
         project.setMediaList(toMediaEntities(request, project));
 
@@ -79,6 +81,9 @@ public class ProjectService {
                 .thumbnail(project.getThumbnail())
                 .githubUrl(project.getGithubUrl())
                 .demoUrl(project.getDemoUrl())
+                .hasMobileApp(Boolean.TRUE.equals(project.getHasMobileApp()))
+                .appStoreUrl(project.getAppStoreUrl())
+                .googlePlayUrl(project.getGooglePlayUrl())
                 .isPublished(project.isPublished())
                 .sortOrder(project.getSortOrder())
                 .createdAt(project.getCreatedAt())
@@ -100,6 +105,21 @@ public class ProjectService {
                                 .build())
                         .collect(Collectors.toList()))
                 .build();
+    }
+
+    private void applyMobileApp(Project project, ProjectRequest request) {
+        if (request.getHasMobileApp() == null) {
+            return;
+        }
+        // Không có app thì bỏ luôn link, tránh trang khách còn hiện link cũ
+        boolean hasApp = request.getHasMobileApp();
+        project.setHasMobileApp(hasApp);
+        project.setAppStoreUrl(hasApp ? blankToNull(request.getAppStoreUrl()) : null);
+        project.setGooglePlayUrl(hasApp ? blankToNull(request.getGooglePlayUrl()) : null);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
     }
 
     private List<ProjectMedia> toMediaEntities(ProjectRequest request, Project project) {
@@ -142,6 +162,7 @@ public class ProjectService {
         project.setContent(request.getContent());
         project.setGithubUrl(request.getGithubUrl());
         project.setDemoUrl(request.getDemoUrl());
+        applyMobileApp(project, request);
         project.setPublished(request.isPublished());
         project.setSortOrder(request.getSortOrder());
 
