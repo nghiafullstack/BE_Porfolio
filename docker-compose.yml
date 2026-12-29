@@ -13,27 +13,13 @@ services:
     expose:
       - "5000"
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000" # chỉ máy chủ gọi được; bên ngoài đi qua reverse proxy (Nginx/Caddy) có HTTPS trên cùng máy
     networks:
       - portfolio-net
     deploy:
       resources:
         limits:
           memory: 768M
-
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    container_name: portfolio-cloudflared
-    restart: unless-stopped
-    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
-    depends_on:
-      - be
-    networks:
-      - portfolio-net
-    deploy:
-      resources:
-        limits:
-          memory: 64M
 
 networks:
   portfolio-net:

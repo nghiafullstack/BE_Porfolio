@@ -71,8 +71,9 @@ public class ProjectService {
                 .collect(Collectors.toList());
     }
 
-    public ProjectResponse getBySlug(String slug) {
+    public ProjectResponse getBySlug(String slug, boolean includeDraft) {
         Project project = projectRepository.findBySlug(slug)
+                .filter(p -> includeDraft || p.isPublished())
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy dự án"));
         return mapToResponse(project);
     }

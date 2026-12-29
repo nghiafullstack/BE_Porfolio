@@ -3,6 +3,7 @@ package org.example.be_porfolio.Controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.example.be_porfolio.DTO.Project.ProjectRequest;
 import org.example.be_porfolio.DTO.Project.ProjectResponse;
@@ -40,8 +41,9 @@ public class ProjectController {
 
     @GetMapping("/{slug}")
     @Operation(summary = "Lấy chi tiết dự án theo Slug (Dành cho Next.js)")
-    public ResponseEntity<ProjectResponse> getBySlug(@PathVariable String slug) {
-        return ResponseEntity.ok(projectService.getBySlug(slug));
+    public ResponseEntity<ProjectResponse> getBySlug(@PathVariable String slug, HttpServletRequest request) {
+        // Bản nháp chỉ admin xem được
+        return ResponseEntity.ok(projectService.getBySlug(slug, request.isUserInRole("ADMIN")));
     }
 
     @PutMapping("/{id}")

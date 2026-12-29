@@ -12,6 +12,7 @@ import org.example.be_porfolio.Entity.User;
 import org.example.be_porfolio.Entity.UserRole;
 import org.example.be_porfolio.Repository.UserRepository;
 import org.example.be_porfolio.Security.JwtTokenProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -29,6 +30,11 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final AuthenticationManager authenticationManager;
+
+    @Value("${jwt.expiration}")
+    private long jwtExpirationMs;
+    @Value("${jwt.cookie.secure}")
+    private boolean cookieSecure;
 
     public UserResponse register(UserRequest request) {
         if(userRepository.existsByUsername(request.getUsername())) throw new RuntimeException("Username đã tồn tại");
@@ -71,10 +77,10 @@ public class UserService {
         // 3. TẠO VÀ CẤU HÌNH COOKIE
         Cookie cookie = new Cookie("access_token", token);
         cookie.setHttpOnly(true);
-        cookie.setSecure(true);
+        cookie.setSecure(cookieSecure);
         cookie.setPath("/");
-        cookie.setMaxAge(7 * 24 * 60 * 60);
-        cookie.setAttribute("SameSite", "None");
+        cookie.setMaxAge((int) (jwtExpirationMs / 1000));
+        cookie.setAttribute("SameSite", cookieSecure ? "None" : "Lax");
         cookie.setAttribute("Partitioned", "");
         response.addCookie(cookie);
 
@@ -118,14 +124,14 @@ public class UserService {
 
         // Các thuộc tính phải khớp với lúc Login để trình duyệt nhận diện đúng
         cookie.setHttpOnly(true);
-        cookie.setSecure(true);
+        cookie.setSecure(cookieSecure);
         cookie.setPath("/");
 
         // Set thời gian sống bằng 0 để xóa ngay lập tức
         cookie.setMaxAge(0);
 
         // Thêm các thuộc tính nâng cao nếu bạn đã dùng lúc Login
-        cookie.setAttribute("SameSite", "None");
+        cookie.setAttribute("SameSite", cookieSecure ? "None" : "Lax");
         cookie.setAttribute("Partitioned", "");
 
         // Gửi cookie về client để thực hiện xóa

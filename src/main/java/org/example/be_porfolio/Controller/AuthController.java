@@ -3,7 +3,9 @@ package org.example.be_porfolio.Controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.example.be_porfolio.Security.RateLimiter;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.be_porfolio.DTO.User.AuthResponse;
@@ -21,16 +23,18 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final UserService userService;
+    private final RateLimiter rateLimiter;
 
     @PostMapping("/register")
-    @Operation(summary = "Đăng ký Admin", description = "Chỉ dùng để tạo tài khoản Admin ban đầu")
+    @Operation(summary = "Đăng ký Admin", description = "Cần đăng nhập Admin. Admin đầu tiên được tạo từ biến môi trường ADMIN_*")
     public ResponseEntity<UserResponse> register(@Valid @RequestBody UserRequest request) {
         return ResponseEntity.ok(userService.register(request));
     }
 
     @PostMapping("/login")
     @Operation(summary = "Đăng nhập", description = "Xác thực tài khoản và trả về Token qua Cookie/Body")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest loginRequest, HttpServletResponse response) {
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest loginRequest, HttpServletRequest request, HttpServletResponse response) {
+        rateLimiter.check("login", request, 10, 15 * 60_000L);
         return ResponseEntity.ok(userService.login(loginRequest, response));
     }
 

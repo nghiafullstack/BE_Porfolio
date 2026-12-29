@@ -1,6 +1,8 @@
 package org.example.be_porfolio.Config;
 
 import lombok.RequiredArgsConstructor;
+import jakarta.servlet.DispatcherType;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -34,27 +36,26 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // 1. Public endpoints - ai cũng truy cập được (không cần token)
-                        .requestMatchers(
-                                "/api/auth/register",           // Đăng ký
-                                "/api/auth/login",              // Đăng nhập
-                                "/api/auth/logout",             // Logout (nếu có)
-                                "/api/zodiac/guest/**",         // Guest xem cung hoàng đạo (giới hạn 2 lần)
-                                "/api/tarot/guest/**"           // Guest xem tarot (giới hạn 2 lần)
-                        ).permitAll()
+                        // Trang lỗi nội bộ: không mở thì lỗi 400/429/500 của API public biến thành 401
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 
-                        // 2. Swagger UI + OpenAPI docs - phải public hoàn toàn
-                        .requestMatchers(
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/v3/api-docs/**",
-                                "/swagger-resources/**",
-                                "/webjars/**"
+                        // API public: chỉ những gì trang portfolio và form đăng nhập cần
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/logout", "/api/contacts").permitAll()
+                        // Phải đứng trước /api/projects/* vì "admin" cũng khớp kiểu đường dẫn slug
+                        .requestMatchers("/api/projects/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/health",
+                                "/api/projects",
+                                "/api/projects/*",
+                                "/api/certificates",
+                                "/api/tech-stacks",
+                                "/api/seo"
                         ).permitAll()
-                        .requestMatchers("/api/payment/vnpay-callback").permitAll()
+                        // Mặc định tắt bằng springdoc.*.enabled, chỉ có nội dung khi SWAGGER_ENABLED=true
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
 
-                        // 3. Tất cả các endpoint còn lại → phải đăng nhập + token hợp lệ
-                        .anyRequest().permitAll()
+                        // Còn lại đóng hết: endpoint mới mặc định cần quyền admin
+                        .anyRequest().hasRole("ADMIN")
                 )
 
                 // Thêm JWT filter để kiểm tra token từ cookie
@@ -64,7 +65,7 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((req, res, authEx) -> {
                             res.setStatus(HttpStatus.UNAUTHORIZED.value());
-                            res.setContentType("application/json");
+                            res.setContentType("application/json;charset=UTF-8");
                             res.getWriter().write("{\"success\": false, \"message\": \"Bạn cần đăng nhập để truy cập!\"}");
                         })
                 );

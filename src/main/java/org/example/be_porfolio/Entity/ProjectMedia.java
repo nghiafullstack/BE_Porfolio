@@ -19,7 +19,7 @@ public class ProjectMedia {
     @Column(nullable = false, length = 500)
     private String mediaUrl;
 
-    private String publicId; // ID từ Cloudinary để sau này cần xóa file
+    private String publicId; // Khóa file trên S3 để sau này cần xóa file
 
     @Enumerated(EnumType.STRING)
     private MediaType mediaType; // IMAGE hoặc VIDEO

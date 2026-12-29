@@ -25,7 +25,7 @@ public class Certificate {
 
     private String credentialUrl; // Link kiểm tra chứng chỉ online
 
-    private String imageUrl; // Ảnh chụp chứng chỉ (Upload lên Cloudinary)
+    private String imageUrl; // Ảnh chụp chứng chỉ (upload lên S3)
 
     @CreationTimestamp
     private LocalDateTime createdAt;

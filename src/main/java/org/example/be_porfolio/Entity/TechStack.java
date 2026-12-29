@@ -23,7 +23,7 @@ public class TechStack {
     @Column(nullable = false, unique = true)
     private String name; // VD: "Spring Boot"
 
-    private String iconUrl; // URL logo công nghệ từ Cloudinary
+    private String iconUrl; // URL logo công nghệ trên S3
 
     @Column(length = 50)
     private String proficiency; // Mức độ: "Advanced", "Intermediate", hoặc "90%"
