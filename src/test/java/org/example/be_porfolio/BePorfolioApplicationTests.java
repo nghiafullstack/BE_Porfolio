@@ -73,7 +73,7 @@ class BePorfolioApplicationTests {
             "GET,/api/dashboard/summary", "GET,/api/auth/me", "POST,/api/auth/register",
             "POST,/api/projects", "PUT,/api/projects/1", "DELETE,/api/projects/1",
             "POST,/api/certificates", "POST,/api/tech-stacks", "DELETE,/api/tech-stacks/1",
-            "POST,/api/seo", "POST,/api/media/upload"})
+            "POST,/api/seo", "PUT,/api/profile", "POST,/api/media/upload"})
     void adminApiRejectsAnonymous(String method, String path) throws Exception {
         mvc.perform(request(HttpMethod.valueOf(method), path)
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
@@ -81,7 +81,8 @@ class BePorfolioApplicationTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/health", "/api/projects", "/api/certificates", "/api/tech-stacks"})
+    @ValueSource(strings = {"/api/health", "/api/projects", "/api/certificates", "/api/tech-stacks",
+            "/api/profile"})
     void publicApiStaysOpen(String path) throws Exception {
         mvc.perform(get(path)).andExpect(status().isOk());
     }
@@ -94,6 +95,47 @@ class BePorfolioApplicationTests {
         mvc.perform(post("/api/tech-stacks").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Java\",\"category\":\"BACKEND\"}"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void updateProjectSavesSlugThumbnailAndMedia() throws Exception {
+        String token = "Bearer " + adminToken();
+        String body = """
+                {"title":"T","slug":"%s","thumbnail":"%s","published":true,"sortOrder":1,"techStackIds":[],
+                 "mediaList":[{"mediaUrl":"%s","mediaType":"IMAGE","isThumbnail":false}]}""";
+        String created = mvc.perform(post("/api/projects").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted("before", "a.webp", "m1.webp")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String id = created.replaceAll("^\\{\"id\":(\\d+).*", "$1");
+
+        mvc.perform(put("/api/projects/" + id).header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted("after", "b.webp", "m2.webp")))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/projects/after"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.thumbnail").value("b.webp"))
+                .andExpect(jsonPath("$.mediaList.length()").value(1))
+                .andExpect(jsonPath("$.mediaList[0].mediaUrl").value("m2.webp"));
+    }
+
+    @Test
+    void portraitCanBeChangedAndRemovedByAdmin() throws Exception {
+        String token = "Bearer " + adminToken();
+        String url = "https://cdn.example.com/portrait.webp";
+        mvc.perform(put("/api/profile").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"portraitUrl\":\"" + url + "\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/profile")).andExpect(jsonPath("$.portraitUrl").value(url));
+
+        mvc.perform(put("/api/profile").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"portraitUrl\":\"javascript:alert(1)\"}"))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(put("/api/profile").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"portraitUrl\":\"\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/profile")).andExpect(jsonPath("$.portraitUrl").isEmpty());
     }
 
     @Test

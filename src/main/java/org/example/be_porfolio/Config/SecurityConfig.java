@@ -49,7 +49,8 @@ public class SecurityConfig {
                                 "/api/projects/*",
                                 "/api/certificates",
                                 "/api/tech-stacks",
-                                "/api/seo"
+                                "/api/seo",
+                                "/api/profile"
                         ).permitAll()
                         // Mặc định tắt bằng springdoc.*.enabled, chỉ có nội dung khi SWAGGER_ENABLED=true
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()

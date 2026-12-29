@@ -47,17 +47,7 @@ public class ProjectService {
                 .build();
 
         // 4. Xử lý MediaList (Chuyển từ Request DTO sang Entity)
-        if (request.getMediaList() != null && !request.getMediaList().isEmpty()) {
-            List<ProjectMedia> mediaEntities = request.getMediaList().stream()
-                    .map(mediaReq -> ProjectMedia.builder()
-                            .mediaUrl(mediaReq.getMediaUrl())
-                            .mediaType(mediaReq.getMediaType())
-                            .isThumbnail(mediaReq.isThumbnail())
-                            .project(project) // Gán quan hệ ngược lại
-                            .build())
-                    .collect(Collectors.toList());
-            project.setMediaList(mediaEntities);
-        }
+        project.setMediaList(toMediaEntities(request, project));
 
         // 5. Lưu (Cascade sẽ tự lưu luôn cả danh sách Media)
         Project savedProject = projectRepository.save(project);
@@ -112,13 +102,42 @@ public class ProjectService {
                 .build();
     }
 
+    private List<ProjectMedia> toMediaEntities(ProjectRequest request, Project project) {
+        if (request.getMediaList() == null) {
+            return new java.util.ArrayList<>();
+        }
+        return request.getMediaList().stream()
+                .map(media -> ProjectMedia.builder()
+                        .mediaUrl(media.getMediaUrl())
+                        .mediaType(media.getMediaType())
+                        .isThumbnail(media.isThumbnail())
+                        .project(project) // Gán quan hệ ngược lại
+                        .build())
+                .collect(Collectors.toCollection(java.util.ArrayList::new));
+    }
+
     @Transactional
     public ProjectResponse updateProject(Long id, ProjectRequest request) {
         Project project = projectRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy dự án"));
 
+        // Client cũ không gửi slug / mediaList thì giữ nguyên giá trị đang có
+        String slug = request.getSlug();
+        if (slug != null && !slug.isBlank() && !slug.equals(project.getSlug())) {
+            if (projectRepository.existsBySlug(slug)) {
+                throw new RuntimeException("Slug đã tồn tại!");
+            }
+            project.setSlug(slug);
+        }
+        if (request.getMediaList() != null) {
+            // Sửa trên chính list Hibernate đang quản lý để orphanRemoval xoá các dòng bị bỏ
+            project.getMediaList().clear();
+            project.getMediaList().addAll(toMediaEntities(request, project));
+        }
+
         // Cập nhật các trường cơ bản
         project.setTitle(request.getTitle());
+        project.setThumbnail(request.getThumbnail());
         project.setShortDescription(request.getShortDescription());
         project.setContent(request.getContent());
         project.setGithubUrl(request.getGithubUrl());
